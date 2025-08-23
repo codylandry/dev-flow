@@ -1,6 +1,6 @@
-import {createMachine} from 'xstate';
+import { createMachine } from "xstate";
 
-import {initializeWorkspace} from '../workspace';
+import { initializeWorkspace } from "../workspace";
 
 // context type definition
 
@@ -9,9 +9,10 @@ interface DevFlowContext {
   workspacePath: null | string;
 }
 
-export const devFlowMachine = createMachine({
-    id: 'dev-flow',
-    initial: 'initialization',
+export const devFlowMachine = createMachine(
+  {
+    id: "dev-flow",
+    initial: "initialization",
     context: {
       workspacePath: null,
       workspaceName: null,
@@ -21,42 +22,43 @@ export const devFlowMachine = createMachine({
         on: {
           always: [
             {
-              guard: 'isNewWorkflow',
-              target: 'initializeWorkspace'
+              guard: "isNewWorkflow",
+              target: "initializeWorkspace",
             },
             {
-              guard: 'workspaceIsInitialized',
-              target: 'gatherRequirements'
-            }
+              guard: "workspaceIsInitialized",
+              target: "gatherRequirements",
+            },
           ],
         },
       },
       initializeWorkspace: {
-        entry: 'setupWorkspace',
+        entry: "setupWorkspace",
         on: {
-          always: ''
-        }
+          always: "",
+        },
       },
-    }
+    },
   },
   {
     actions: {
-      setupWorkspace: (context, event) => {
+      setupWorkspace: ({ context }: { context: DevFlowContext }) => {
         if (!context.workspaceName) {
-          throw new Error('Workspace name is required');
+          throw new Error("Workspace name is required");
         }
 
         context.workspacePath = initializeWorkspace(context.workspaceName);
-      }
+      },
     },
     guards: {
-      isNewWorkflow: ({context}) => {
+      isNewWorkflow: ({ context }: { context: DevFlowContext }) => {
         // Logic to determine if it's a new workflow
         return !context.workspacePath;
       },
-      workspaceIsInitialized: ({context}) => {
+      workspaceIsInitialized: ({ context }: { context: DevFlowContext }) => {
         // Logic to check if the workspace is initialized
         return !!context.workspacePath;
-      }
-    }
-  });
+      },
+    },
+  },
+);

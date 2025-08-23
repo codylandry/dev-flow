@@ -14,10 +14,11 @@ Use this exact visual format for each step:
 <Response Format - choose one:>
 
 FOR MULTIPLE CHOICE:
+
 1. Option 1 description
 2. Option 2 description
 3. Option 3 description
-[... more options as needed]
+   [... more options as needed]
 4. Other (please specify)
 
 FOR FREEFORM INPUT:
@@ -80,7 +81,7 @@ After completing all wizard steps AND all resulting actions, present the outcome
 
 - <emoji> list of actions that succeeded or failed
 - <emoji> additional actions or results
-[... more items as needed]
+  [... more items as needed]
 
 <short description of outcome> <if applicable and relevant, possible next steps>
 ```

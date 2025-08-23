@@ -11,4 +11,9 @@ export default tseslint.config(
   {
     ignores: ["**/*.js"],
   },
+  {
+    rules: {
+      "perfectionist/sort-objects": "off",
+    },
+  },
 );

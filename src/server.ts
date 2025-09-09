@@ -2,8 +2,9 @@ import { randomUUID } from "crypto";
 import { FastMCP } from "fastmcp";
 import { z } from "zod";
 
-import { render } from "./templates";
+import {addContextSource} from "./config_management";
 import {getMetaValue, progressDevFlow, startDevFlow} from "./dev_flow";
+import { render } from "./templates";
 
 const server = new FastMCP({
   name: "Addition",
@@ -140,23 +141,46 @@ server.addPrompt({
   },
 });
 
-// start task management wizard
+// add context source wizard
 server.addPrompt({
-  name: "config:task-management",
+  name: "add-context-source",
   arguments: [
     {
       description:
-        "The tool you prefer to use for task management, such as Jira, Trello, GitHub Issues, Asana, etc. and how to use it (MCP, CLI, API, etc.) and any notes you want to add.",
-      name: "tool_description",
+        "The context source you want to add, such as Jira, Trello, GitHub Issues, documentation system, etc. and how to access it (MCP, CLI, API, etc.) and any notes you want to add.",
+      name: "context_description",
       required: false,
     },
   ],
-  description: "Set up task management tooling for dev-flow",
-  load: async ({ tool_description }) => {
-    return render("./wizards/config_task_management.md", {
-      tool_description: tool_description?.trim(),
+  description: "Add a context source to dev-flow",
+  load: async ({ context_description }) => {
+    return render("./wizards/add_context_source.md", {
+      context_description: context_description?.trim(),
     });
   },
+});
+
+// tool that allows the agent to add a context source. Upserts a file in ~/.devflow folder
+server.addTool({
+  name: "add-context-source",
+  annotations: {
+    openWorldHint: false,
+    readOnlyHint: false,
+    title: "Add Context Source",
+  },
+  parameters: z.object({
+    source_name: z
+      .string()
+      .describe("The name of the context source such as jira, trello, github-issues, documentation, etc."),
+    description: z
+      .string()
+      .describe("Description of how to access and use this context source including CLI commands, MCP tools, API endpoints, etc."),
+  }),
+  description: "Add a context source to dev-flow configuration",
+  execute: async ({ source_name, description }) => {
+    addContextSource(source_name, description);
+    return `The context source "${source_name}" has been added to dev-flow configuration.`;
+  }
 });
 
 // server.start({

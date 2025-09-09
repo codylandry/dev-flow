@@ -1,14 +1,12 @@
-import {assign, createMachine} from "xstate";
-
-import {getNormalizedWorkspaceName, initializeWorkspace} from "../../workspace";
 import fs from "fs";
 import path from "path";
+import {assign, createMachine} from "xstate";
+
 import {WORKSPACE_DIR_PATH} from "../../constants";
+import {getNormalizedWorkspaceName, initializeWorkspace} from "../../workspace";
 import {DevFlowContext} from "../types";
 
 // context type definition
-
-const EVENT_PROMPTS = {}
 
 export const devFlowMachine = createMachine(
   {
@@ -38,7 +36,7 @@ export const devFlowMachine = createMachine(
       },
       researching: {
         meta: {
-          prompt: "Look up this jira ticket using jira cli and summarize the requirements. Invoke /dev-flow:provide-context with the summary.",
+          prompt: './machine_prompts/researching.md',
         },
         on: {
           provideContext: {

@@ -1,11 +1,8 @@
 {
   "mcpServers": {
     "dev-flow": {
-      "command": "npx",
-      "args": ["tsx", "src/server.ts"],
-      "env": {
-        "NODE_ENV": "development"
-      }
+      "type": "http",
+      "url": "http://localhost:8080/mcp"
     }
   }
 }

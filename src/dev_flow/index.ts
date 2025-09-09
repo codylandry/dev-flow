@@ -2,12 +2,8 @@ import fs from "fs";
 import path from "path";
 import {AnyMachineSnapshot, createActor, Snapshot} from "xstate";
 
-import {devFlowMachine} from "./machines/dev_flow";
 import {WORKSPACE_DIR_PATH} from "../constants";
-
-function normalizeWorkspaceName(workspaceName: string): string {
-  return workspaceName.toLowerCase().replace(/\s+/g, "-");
-}
+import {devFlowMachine} from "./machines/dev_flow";
 
 /**
  * Helper to get meta values from a machine snapshot
@@ -44,15 +40,17 @@ export async function progressDevFlow(workspaceName: string, event: string, even
   });
 
   let previousState = actor.getSnapshot();
+  const initialStateValue = previousState?.value;
+  const initialPrompt = getMetaValue(previousState, 'prompt');
   const machineIsWaitingForInput = new Promise<AnyMachineSnapshot>((resolve) => {
     const subscription = actor.subscribe((state) => {
-      const previousStateValue = previousState?.value;
       const currentStateValue = state.value;
 
       saveState(state.context.workspacePath!, state);
 
-      const stateChanged = previousStateValue !== currentStateValue;
+      const stateChanged = initialStateValue !== currentStateValue;
       const newStatePrompt = getMetaValue(state, 'prompt') !== undefined;
+      const promptChanged = initialPrompt !== newStatePrompt;
       const machineIsDone = state.status === 'done';
 
       // waits for next state with a prompt, signifying that we need to ask the agent something
@@ -124,6 +122,10 @@ export async function startDevFlow(workspaceName: string): Promise<AnyMachineSna
   actor.start();
 
   return await machineIsWaitingForInput;
+}
+
+function normalizeWorkspaceName(workspaceName: string): string {
+  return workspaceName.toLowerCase().replace(/\s+/g, "-");
 }
 
 async function saveState(workspacePath: string, state: Snapshot<unknown>) {

@@ -17,5 +17,14 @@ export const render = (templateName: string, data: any = {}) => {
     config: getConfig()
   };
   
-  return templates.render(templateName, context);
+  const result =  templates.render(templateName, context);
+
+  console.debug(`
+  ################################################################################################
+  Rendering template: ${templateName} 
+  Context: ${context} 
+  Result: ${result}
+  ################################################################################################`);
+
+  return result;
 };

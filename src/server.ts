@@ -21,37 +21,39 @@ const server = new FastMCP({
   },
 });
 
-// // Configure task management tooling
-// server.addTool({
-//   name: "config:task-management",
-//   annotations: {
-//     openWorldHint: false, // This tool doesn't interact with external systems
-//     readOnlyHint: false, // This tool doesn't modify anything
-//     title: "Config: Task Management",
+//
+// server.addResource({
+//   async load() {
+//     return {
+//       text: "Example log content",
+//     };
 //   },
-//   description: "Configure task management tooling",
-//   execute: async (args) => {
-//     // TODO: Save in DB or file system
-//     return `The task management tool is set to ${args.tool} with access method ${args.access_method}. Usage note: ${args.usage_note}`;
-//   },
-//   parameters: z.object({
-//     tool: z
-//       .string()
-//       .describe(
-//         "The task management tool of choice for the user such as Jira, Trello, github issues, asana, none etc.",
-//       ),
-//     access_method: z
-//       .string()
-//       .describe(
-//         "The access method for the task management tool such as MCP server, API, CLI",
-//       ),
-//     usage_note: z
-//       .string()
-//       .describe(
-//         "Notes on how to properly use the task management tool such as CLI reference commands, MCP tools, API endpoints, etc.'",
-//       ),
-//   }),
+//   mimeType: "text/plain",
+//   name: "Application Logs",
+//   uri: "file:///logs/app.log",
 // });
+
+
+/**
+ * WORKFLOWS
+ */
+
+// Start a new dev-flow
+server.addPrompt({
+  name: "new",
+  arguments: [
+    {
+      description: "Ticket number and/or explanation of the task",
+      name: "project_context",
+      required: true,
+    },
+  ],
+  description: "Start a new dev-flow",
+  load: async ({ project_context }) => {
+    return render("./prompts/new_workflow.md", { project_context });
+  },
+});
+
 
 server.addTool({
   name: "start-workflow",
@@ -99,49 +101,9 @@ server.addTool({
   }
 });
 
-//
-// server.addResource({
-//   async load() {
-//     return {
-//       text: "Example log content",
-//     };
-//   },
-//   mimeType: "text/plain",
-//   name: "Application Logs",
-//   uri: "file:///logs/app.log",
-// });
-
-// Start a new dev-flow
-server.addPrompt({
-  name: "new",
-  arguments: [
-    {
-      description: "Ticket number and/or explanation of the task",
-      name: "project_context",
-      required: true,
-    },
-  ],
-  description: "Start a new dev-flow",
-  load: async ({ project_context }) => {
-    return render("./prompts/new_workflow.md", { project_context });
-  },
-});
-
-server.addPrompt({
-  name: "debug:context",
-  description: "Debug: return context",
-  load: async (args, context) => {
-    const session = server.sessions[0];
-    const clientCapabilities = session?.clientCapabilities || {};
-    const roots = session?.roots || {};
-    const value = JSON.stringify(
-      { args, context, session, clientCapabilities, roots },
-      null,
-      2,
-    );
-    return "Display the following as-is: " + value;
-  },
-});
+/**
+ * CONFIG MANAGEMENT
+ */
 
 // add context source wizard
 server.addPrompt({

@@ -3,6 +3,7 @@ import { FastMCP } from "fastmcp";
 import { z } from "zod";
 
 import { render } from "./templates";
+import {getMetaValue, progressDevFlow, startDevFlow} from "./dev_flow";
 
 const server = new FastMCP({
   name: "Addition",
@@ -19,36 +20,80 @@ const server = new FastMCP({
   },
 });
 
-// Configure task management tooling
+// // Configure task management tooling
+// server.addTool({
+//   name: "config:task-management",
+//   annotations: {
+//     openWorldHint: false, // This tool doesn't interact with external systems
+//     readOnlyHint: false, // This tool doesn't modify anything
+//     title: "Config: Task Management",
+//   },
+//   description: "Configure task management tooling",
+//   execute: async (args) => {
+//     // TODO: Save in DB or file system
+//     return `The task management tool is set to ${args.tool} with access method ${args.access_method}. Usage note: ${args.usage_note}`;
+//   },
+//   parameters: z.object({
+//     tool: z
+//       .string()
+//       .describe(
+//         "The task management tool of choice for the user such as Jira, Trello, github issues, asana, none etc.",
+//       ),
+//     access_method: z
+//       .string()
+//       .describe(
+//         "The access method for the task management tool such as MCP server, API, CLI",
+//       ),
+//     usage_note: z
+//       .string()
+//       .describe(
+//         "Notes on how to properly use the task management tool such as CLI reference commands, MCP tools, API endpoints, etc.'",
+//       ),
+//   }),
+// });
+
 server.addTool({
-  name: "config:task-management",
+  name: "start-workflow",
   annotations: {
     openWorldHint: false, // This tool doesn't interact with external systems
-    readOnlyHint: false, // This tool doesn't modify anything
-    title: "Config: Task Management",
-  },
-  description: "Configure task management tooling",
-  execute: async (args) => {
-    // TODO: Save in DB or file system
-    return `The task management tool is set to ${args.tool} with access method ${args.access_method}. Usage note: ${args.usage_note}`;
+    readOnlyHint: true, // This tool doesn't modify anything
+    title: "Start the workflow",
   },
   parameters: z.object({
-    tool: z
+    project_context: z
       .string()
-      .describe(
-        "The task management tool of choice for the user such as Jira, Trello, github issues, asana, none etc.",
-      ),
-    access_method: z
+      .describe("Ticket number and/or explanation of the task"),
+    workspace_name: z
       .string()
-      .describe(
-        "The access method for the task management tool such as MCP server, API, CLI",
-      ),
-    usage_note: z
-      .string()
-      .describe(
-        "Notes on how to properly use the task management tool such as CLI reference commands, MCP tools, API endpoints, etc.'",
-      ),
+      .describe("A short name for the project or task at hand, usually the ticket number or else a 3-5 word short name"),
   }),
+  description: "Start the dev flow process",
+  execute: async ({workspace_name}) => {
+    const state = await startDevFlow(workspace_name);
+    return getMetaValue(state, 'prompt') || "The workflow has completed.";
+  }
+})
+
+// tool that allows agent to send project context and requirements.  uses progressDevFlow function
+server.addTool({
+  name: "provide-context",
+  annotations: {
+    openWorldHint: false, // This tool doesn't interact with external systems
+    readOnlyHint: true, // This tool doesn't modify anything
+    title: "Provide Context",
+  },
+  parameters: z.object({
+    workspace_name: z
+      .string(),
+    context: z
+      .string()
+      .describe("The project context, requirements, and any other relevant information"),
+  }),
+  description: "Provide project context and requirements to the dev flow",
+  execute: async ({ context, workspace_name }) => {
+    const newState = await progressDevFlow(workspace_name, "provideContext", { context });
+    return getMetaValue(newState, 'prompt') || "The workflow has completed.";
+  }
 });
 
 //
@@ -114,6 +159,13 @@ server.addPrompt({
   },
 });
 
+// server.start({
+//   transportType: "stdio",
+// });
+
 server.start({
-  transportType: "stdio",
+  transportType: "httpStream",
+  httpStream: {
+    port: 8080,
+  },
 });

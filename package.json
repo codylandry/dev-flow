@@ -9,6 +9,7 @@
     "dev:nobrowser": "BROWSER=none npx @modelcontextprotocol/inspector npx tsx src/server.ts",
     "lint": "prettier --check . && eslint . && tsc --noEmit",
     "test": "vitest run",
+    "test:machine": "tsx test-machine.js",
     "format": "prettier --write . && eslint --fix ."
   },
   "keywords": [

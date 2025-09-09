@@ -7,10 +7,15 @@ You have provided the following project context:
 
 ---
 
-## <% it.project_context %>
+<% it.project_context %>
+
+---
 
 <% } else { %>
 <%~ include("../wizards/initial_context.tpl.md") %>
 <% } %>
 
-Explain your role and how you will help with this task
+## Create a Workflow
+
+Invoke the /dev-flow:start-workflow mcp tool
+

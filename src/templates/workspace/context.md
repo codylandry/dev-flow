@@ -1,4 +1,4 @@
-# <%= workspaceName %> - Project Context
+# <%= it.workspaceName %> - Project Context
 
 ## Overview
 

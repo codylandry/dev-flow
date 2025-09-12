@@ -1,5 +1,11 @@
 export interface DevFlowContext {
+  prompt: string;
   workspaceName: null | string;
   workspacePath: null | string;
-  eventData: null | any;
+}
+
+export interface DevFlowOutput {
+  prompt: string;
+  workspaceName: null | string;
+  workspacePath: null | string;
 }

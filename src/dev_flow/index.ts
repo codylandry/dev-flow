@@ -1,9 +1,10 @@
 import fs from "fs";
 import path from "path";
-import {AnyMachineSnapshot, createActor, Snapshot} from "xstate";
+import {AnyMachineSnapshot, createActor, Snapshot, toPromise} from "xstate";
 
 import {WORKSPACE_DIR_PATH} from "../constants";
 import {devFlowMachine} from "./machines/dev_flow";
+import {DevFlowOutput} from "./types";
 
 /**
  * Helper to get meta values from a machine snapshot
@@ -39,37 +40,25 @@ export async function progressDevFlow(workspaceName: string, event: string, even
     snapshot: initialState
   });
 
-  let previousState = actor.getSnapshot();
-  const initialStateValue = previousState?.value;
-  const initialPrompt = getMetaValue(previousState, 'prompt');
-  const machineIsWaitingForInput = new Promise<AnyMachineSnapshot>((resolve) => {
-    const subscription = actor.subscribe((state) => {
-      const currentStateValue = state.value;
+  const subscription = actor.subscribe((state) => {
+    console.log(`
+    ################################################################################################################
+    Current state: ${JSON.stringify(state, null, 2)}
+    ################################################################################################################
+    `);
 
-      saveState(state.context.workspacePath!, state);
-
-      const stateChanged = initialStateValue !== currentStateValue;
-      const newStatePrompt = getMetaValue(state, 'prompt') !== undefined;
-      const promptChanged = initialPrompt !== newStatePrompt;
-      const machineIsDone = state.status === 'done';
-
-      // waits for next state with a prompt, signifying that we need to ask the agent something
-      if (machineIsDone || stateChanged && newStatePrompt) {
-        // stop listening to state changes
-        subscription.unsubscribe();
-        // we only progress the state machine to the next point where we need input from the agent
-        actor.stop();
-        return resolve(state);
-      }
-
-      previousState = state;
-    });
+    if (state.status !== 'done' && state.context.workspacePath) {
+      saveState(state.context.workspacePath, state);
+    }
   });
 
   actor.start();
   actor.send({ type: event, ...eventData });
 
-  return await machineIsWaitingForInput;
+  await toPromise(actor);
+  subscription.unsubscribe();
+  console.log(`Dev flow reached a state that requires user input`);
+  return actor.getSnapshot();
 }
 
 /**
@@ -89,39 +78,24 @@ export async function startDevFlow(workspaceName: string): Promise<AnyMachineSna
 
   console.log(`Starting new dev flow for workspace: ${workspaceName}`);
 
-  const machineIsWaitingForInput = new Promise<AnyMachineSnapshot>((resolve) => {
-    let previousState = actor.getSnapshot();
-    console.log('Initial state:', previousState.value);
-    const subscription = actor.subscribe((state) => {
-      const previousStateValue = previousState?.value;
-      const currentStateValue = state.value;
+  const subscription = actor.subscribe((state) => {
+    console.log(`
+    ################################################################################################################
+    Current state: ${JSON.stringify(state, null, 2)}
+    ################################################################################################################
+    `);
 
-      console.log(`${previousStateValue}->${currentStateValue}`);
-
-      saveState(state.context.workspacePath!, actor.getPersistedSnapshot());
-
-      // const stateChanged = previousStateValue !== currentStateValue;
-      const newStatePrompt = getMetaValue(state, 'prompt') !== undefined;
-      const machineIsDone = state.status === 'done';
-
-      console.log( 'New state prompt:', newStatePrompt, 'Machine is done:', machineIsDone);
-
-      // waits for next state with a prompt, signifying that we need to ask the agent something
-      if (machineIsDone ||  newStatePrompt) {
-        // stop listening to state changes
-        subscription.unsubscribe();
-        // we only progress the state machine to the next point where we need input from the agent
-        actor.stop();
-        return resolve(state);
-      }
-
-      previousState = state;
-    });
+    if (state.status !== 'done' && state.context.workspacePath) {
+      saveState(state.context.workspacePath, state);
+    }
   });
 
   actor.start();
+  await toPromise(actor);
 
-  return await machineIsWaitingForInput;
+  subscription.unsubscribe();
+  console.log(`Dev flow reached a state that requires user input`);
+  return actor.getSnapshot();
 }
 
 function normalizeWorkspaceName(workspaceName: string): string {

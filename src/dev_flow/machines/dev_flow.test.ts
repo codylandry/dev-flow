@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createActor } from "xstate";
+import { createActor, assign } from "xstate";
 
 import { devFlowMachine } from "./dev_flow";
 
@@ -25,11 +25,15 @@ describe("DevFlow State Machine", () => {
     // Create a machine with mocked setupWorkspace to avoid errors
     const testMachine = devFlowMachine.provide({
       actions: {
-        setupWorkspace: ({ context }) => {
+        setupWorkspace: assign(({ context }) => {
           if (context.workspaceName) {
-            context.workspacePath = `/mock/workspace/${context.workspaceName}`;
+            return {
+              ...context,
+              workspacePath: `/mock/workspace/${context.workspaceName}`
+            };
           }
-        },
+          return context;
+        }),
         saveCheckpoint: ({ context }) => {
           if (context.workspacePath) {
             console.log("Checkpoint saved");

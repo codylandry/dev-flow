@@ -7,7 +7,7 @@ import {getMetaValue, progressDevFlow, startDevFlow} from "./dev_flow";
 import {render} from "./templates";
 
 const server = new FastMCP({
-  name: "Addition",
+  name: "DevFlow",
   version: "1.0.0",
   roots: {
     enabled: true,
@@ -73,8 +73,7 @@ server.addTool({
   description: "Start the dev flow process",
   execute: async ({workspace_name}) => {
     const state = await startDevFlow(workspace_name);
-    const promptName = getMetaValue(state, 'prompt') || "The workflow has completed.";
-    return render(promptName, { /* add default workspace context here */});
+    return render(state.context.prompt || "The workflow has completed.", { /* add default workspace context here */});
   }
 })
 
@@ -95,9 +94,8 @@ server.addTool({
   }),
   description: "Provide project context and requirements to the dev flow",
   execute: async ({ context, workspace_name }) => {
-    const newState = await progressDevFlow(workspace_name, "provideContext", { context });
-    const promptName = getMetaValue(newState, 'prompt') || "The workflow has completed.";
-    return render(promptName, { /* add default workspace context here */});
+    const state = await progressDevFlow(workspace_name, "provideContext", { context });
+    return render(state.context.prompt, { /* add default workspace context here */});
   }
 });
 
